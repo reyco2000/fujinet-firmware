@@ -1,7 +1,6 @@
 #ifdef FUJINET_CYD
 
 #include "cyd_lcd.h"
-#include "cyd_font6847.h"
 
 #include <string.h>
 #include "freertos/FreeRTOS.h"
@@ -28,14 +27,11 @@
 #define CYD_LCD_INVERT 1
 #endif
 
-// Largest glyph we render: 4x4 scale
-#define GLYPH_BUF_PIXELS (CYD_FONT_W * 4 * CYD_FONT_H * 4)
-// Fills go out in strips of this many pixels
-#define FILL_BUF_PIXELS  (CYD_LCD_WIDTH * 4)
+// Fills and blits go out in strips of this many pixels
+#define FILL_BUF_PIXELS  (CYD_LCD_WIDTH * 8)
 
 static esp_lcd_panel_io_handle_t s_io = nullptr;
 static SemaphoreHandle_t s_done = nullptr;
-static uint16_t *s_glyph_buf = nullptr;
 static uint16_t *s_fill_buf = nullptr;
 
 static bool on_color_done(esp_lcd_panel_io_handle_t io, esp_lcd_panel_io_event_data_t *edata, void *ctx)
@@ -74,9 +70,8 @@ static void push(const uint16_t *pixels, int count)
 bool cyd_lcd_init()
 {
     s_done = xSemaphoreCreateBinary();
-    s_glyph_buf = (uint16_t *)heap_caps_malloc(GLYPH_BUF_PIXELS * 2, MALLOC_CAP_DMA);
     s_fill_buf = (uint16_t *)heap_caps_malloc(FILL_BUF_PIXELS * 2, MALLOC_CAP_DMA);
-    if (!s_done || !s_glyph_buf || !s_fill_buf)
+    if (!s_done || !s_fill_buf)
     {
         Debug_println("CYD LCD: out of memory");
         return false;
@@ -153,44 +148,22 @@ void cyd_lcd_fill(int x, int y, int w, int h, uint16_t color)
     }
 }
 
-// ASCII to MC6847 glyph index
-static int glyph_index(char ch)
+void cyd_lcd_blit(int x, int y, int w, int h, const uint16_t *src, int stride)
 {
-    unsigned char c = (unsigned char)ch;
-    if (c >= 'a' && c <= 'z')
-        c -= 0x20;
-    if (c >= 0x40 && c <= 0x5F)
-        return c - 0x40;
-    if (c >= 0x20 && c <= 0x3F)
-        return c;
-    return '?';
-}
-
-void cyd_lcd_text(int x, int y, const char *text, uint16_t fg, uint16_t bg, int sx, int sy)
-{
-    if (sx < 1 || sy < 1 || sx > 4 || sy > 4)
+    if (w <= 0 || h <= 0)
         return;
-    uint16_t f = swap565(fg), b = swap565(bg);
-    int gw = CYD_FONT_W * sx, gh = CYD_FONT_H * sy;
-
-    for (; *text && x + gw <= CYD_LCD_WIDTH; text++, x += gw)
+    int rows_per_strip = FILL_BUF_PIXELS / w;
+    while (h > 0)
     {
-        const uint8_t *rows = &cyd_font6847[glyph_index(*text) * CYD_FONT_H];
-        uint16_t *p = s_glyph_buf;
-        for (int r = 0; r < CYD_FONT_H; r++)
-        {
-            uint16_t *line = p;
-            for (int col = 0; col < CYD_FONT_W; col++)
-            {
-                uint16_t px = (rows[r] & (0x80 >> col)) ? f : b;
-                for (int k = 0; k < sx; k++)
-                    *p++ = px;
-            }
-            for (int k = 1; k < sy; k++, p += gw)
-                memcpy(p, line, gw * 2);
-        }
-        set_window(x, y, gw, gh);
-        push(s_glyph_buf, gw * gh);
+        int rows = h < rows_per_strip ? h : rows_per_strip;
+        uint16_t *p = s_fill_buf;
+        for (int r = 0; r < rows; r++, src += stride)
+            for (int i = 0; i < w; i++)
+                *p++ = swap565(src[i]);
+        set_window(x, y, w, rows);
+        push(s_fill_buf, rows * w);
+        y += rows;
+        h -= rows;
     }
 }
 
