@@ -21,7 +21,7 @@
 #include "fnConfig.h"
 #include "fnSystem.h"
 #include "fnWiFi.h"
-#include "media.h"
+#include "disk.h"
 #include "httpService.h"
 #include "httpServiceBrowse.h"
 #include "PSRAMAllocator.h"
@@ -130,7 +130,7 @@ static bool is_listable(const fsdir_entry_t *e)
         return false;
     if (e->isDir)
         return true;
-    mediatype_t mt = MediaType::discover_mediatype(e->filename);
+    mediatype_t mt = drivewireDisk::Formats::entryType(e->filename);
     return mt != MEDIATYPE_UNKNOWN && mt != MEDIATYPE_CAS;
 }
 
@@ -144,7 +144,7 @@ static bool load_directory()
     int slot = sd_host_slot();
     if (slot < 0)
         return false;
-    fujiHost *host = theFuji->get_host(slot);
+    fujiHost *host = SYSTEM_BUS.theFuji->get_host(slot);
     if (!host->mount().is_success() || !host->dir_open(s_path.c_str(), "", 0).is_success())
         return false;
 
@@ -234,7 +234,7 @@ static void draw_status(bool active)
     v.uptime_s = (uint32_t)(esp_timer_get_time() / 1000000);
     for (int d = 0; d < CYD_DRIVES; d++)
     {
-        fujiDisk *disk = theFuji->get_disk(d);
+        fujiDisk *disk = SYSTEM_BUS.theFuji->get_disk(d);
         v.drives[d].name = disk->filename[0] ? basename_of(disk->filename) : "";
         v.drives[d].writable = disk->access_mode == DISK_ACCESS_MODE_WRITE;
     }
@@ -249,7 +249,7 @@ static void draw_browse()
     v.page = s_page;
     v.pages = page_count();
     v.can_go_up = s_path.size() > 1;
-    v.drive_mounted = theFuji->get_disk(s_drive)->filename[0] != '\0';
+    v.drive_mounted = SYSTEM_BUS.theFuji->get_disk(s_drive)->filename[0] != '\0';
     for (int r = 0; r < CYD_BROWSE_ROWS; r++)
     {
         int i = s_page * CYD_BROWSE_ROWS + r;
