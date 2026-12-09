@@ -59,10 +59,7 @@ static bool setup_interrupt()
     if (gpio_config(&io) != ESP_OK)
         return false;
 
-    // FujiNet normally has the ISR service installed already
-    esp_err_t e = gpio_install_isr_service(0);
-    if (e != ESP_OK && e != ESP_ERR_INVALID_STATE)
-        return false;
+    // main_setup() has already installed the GPIO ISR service
     return gpio_isr_handler_add(PIN_TOUCH_INT, touch_isr, nullptr) == ESP_OK;
 }
 

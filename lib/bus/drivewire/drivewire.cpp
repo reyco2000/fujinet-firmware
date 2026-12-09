@@ -793,8 +793,11 @@ void systemBus::configureGPIO()
 
 #ifdef PIN_RS232_DCD
     // Configure CD pin.
-    fnSystem.set_pin_mode(PIN_RS232_DCD, gpio_mode_t::GPIO_MODE_OUTPUT_OD, SystemManager::pull_updown_t::PULL_UP);
-    fnSystem.digital_write(PIN_RS232_DCD, DIGI_HIGH);
+    if (PIN_RS232_DCD != GPIO_NUM_NC)
+    {
+        fnSystem.set_pin_mode(PIN_RS232_DCD, gpio_mode_t::GPIO_MODE_OUTPUT_OD, SystemManager::pull_updown_t::PULL_UP);
+        fnSystem.digital_write(PIN_RS232_DCD, DIGI_HIGH);
+    }
 #endif // PIN_RS232_DCD
 
 #ifdef PIN_EPROM_A14
