@@ -1,88 +1,75 @@
-# FujiNet
+# FujiNet CoCo for the ES3C28P CYD
 
-A multi-function peripheral built on ESP32 hardware being developed for the multiple 8-bit systems
+A port of [FujiNet](https://github.com/FujiNetWIFI/fujinet-firmware) for the Tandy Color Computer
+that runs on an **ES3C28P** "Cheap Yellow Display" board. The board works as a standalone
+**DriveWire disk server over WiFi**: CoCo emulators connect to it through the Becker port
+(TCP 65504), and it serves disk images from its microSD card. A touch screen shows the server's
+status and lets you mount and eject disks without a PC.
 
-### Please see the [GitHub wiki](https://github.com/FujiNetWIFI/fujinet-platformio/wiki) for documentation and additional details.
+It was built to be the disk server for the TTGO VGA32 CoCo emulators:
 
-### A dedicated web site is also available at https://fujinet.online/
+- [TTGO-VGA32-CoCo](https://github.com/reyco2000/TTGO-VGA32-COCO), CoCo 2 and CoCo 3 emulator
+- [TTGO-VGA32-COCO3](https://github.com/reyco2000/mame-coco3-ttgovga), CoCo 3 emulator
 
-MAJOR ANNOUNCEMENT FOR ANYONE WORKING ON FIRMWARE CODE:
+Any Becker-capable emulator works too, such as XRoar.
 
-Fujinet-platformio has been ported forward to the new PlatformIO Esp32 3.0. The changes made mean that it no longer builds under 1.12.x or 2.0, so you must upgrade in order to work on this firmware.
+## The board
 
-To upgrade:
+The ES3C28P is a 2.8" ESP32-S3 display board, available on
+[AliExpress](https://es.aliexpress.com/w/wholesale-ESP32-S3-tft-2.8.html).
 
-* Select Platforms from PIO Home in Quick Access
+- ESP32-S3 with 16 MB flash and 8 MB PSRAM
+- 2.8" 240x320 color TFT (ILI9341) with capacitive touch (FT6336)
+- microSD card slot (4-bit SDMMC)
 
-* You should see an upgrade notice for Espressif 32. Upgrade it. After the upgrade, you will move from 1.12.x or 2.0 to 3.0.
+## Features
 
-* Once this is done, delete your .vscode and .pio folders, and re-start vs.code.
+- DriveWire server over WiFi (Becker-over-IP), on by default
+- 4 virtual drives, with disk images read from the microSD card
+- Touch UI: WiFi, IP and DriveWire status, the 4 drives, an SD file browser, read-only or
+  read/write mount, and eject
+- The standard FujiNet web UI at `http://<board-IP>/`
 
--------------------------------------------------
+## Getting started
 
-## Generating platformio configuration for your board
+1. Download the latest firmware from [Releases](../../releases) and flash the full image:
+   ```sh
+   esptool.py --chip esp32s3 --port /dev/ttyACM0 write_flash 0x0 fujinet-coco-es3c28p-<version>-full.bin
+   ```
+2. Copy your `.dsk` images to the microSD card, and add an `fnconfig.ini` in its root with your
+   WiFi details:
+   ```ini
+   [WiFi]
+   SSID=your-network
+   passphrase=your-password
+   ```
+3. Power the board on. It shows its IP address on screen once it joins WiFi.
+4. Point your emulator at that IP, port 65504. For XRoar:
+   ```sh
+   xroar -becker -becker-ip <board-IP> -becker-port 65504
+   ```
 
-See [build.sh documentation](build-sh.md) for full documentation on using build.sh to configure your platformio ini files.
+Tips:
 
-## Repository map
+- Only insert or swap the SD card while the board is powered off.
+- The touch panel is capacitive, so use a finger rather than a stylus.
 
-Each directory below carries a README.md describing its intent, its layout and how it fits with
-the rest; start with [lib/README.md](lib/README.md) for the architecture.
+## Building from source
 
-- [src/](src/): `src/main.cpp`, the entry points and per-platform device assembly
-- [lib/](lib/): nearly all code: buses, devices, media, filesystems, protocols, web UI, hardware
-- [include/](include/): shared headers: result and wire types, command and device IDs, pin maps
-- [tests/](tests/): host-side unit tests and policy checks, run by the FujiNet-PC build
-- [build-platforms/](build-platforms/): one PlatformIO ini per supported board
-- [boards/](boards/): PlatformIO board definitions
-- [platformio-ini-files/](platformio-ini-files/): the shared ini layer `build.sh` merges
-- [data/webui/](data/webui/): web UI sources that become the flash filesystem image
-- [mcuconfig/](mcuconfig/): TUI for editing board pin assignments
-- [pico/](pico/): RP2040 and RP2350 companion-MCU firmware
-- [components/](components/), [components_pc/](components_pc/): vendored ESP-IDF and PC libraries
-- [tools/](tools/): OAuth relays and Macintosh image tools
-- [docs/](docs/): design notes and the C++ style guide; [CONTRIBUTING.md](CONTRIBUTING.md) is the
-  working reference
+The board target is `fujinet-coco-es3c28p`:
 
-## ATARI
+```sh
+./build.sh -y -s fujinet-coco-es3c28p
+./build.sh -b      # build
+./build.sh -u      # flash firmware
+./build.sh -f      # flash the web UI image
+```
 
-FujiNet currently provides the following devices for the Atari 8-bit system:
+See [build-sh.md](build-sh.md) for the build options.
 
-* D: for disk emulation, allowing disk images to be read or written to on SD cards or TNFS servers over the local network or Internet.
-* P: for printing emulation, providing printer emulation for various types of popular printers, including Atari-branded, Epson, and other alternatives.
-* R: for RS-232 emulation, providing a Wi-Fi modem that can be used by existing communications programs that work with an Atari 850 interface.
-* N: providing a network adapter that can talk TCP, HTTP, UDP, and other protocols to other TCP/IP hosts.
+## Original project
 
-This is the primary ESP32 firmware project. In addition, there are several related Github projects:
-
-* fujinet-config: Atari 8bit program to configure FujiNet
-* fujinet-nhandler: Atari 8bit "N:" device handler
-* fujinet-config-tools: Additional Atari 8bit programs to directly control FujiNet
-* fujinet-hardware: Schematics and design files for FujiNet hardware
-
-## Coleco ADAM
-
-* Disk and Tape emulation, allowing disk images to be read or written to on SD cards or TNFS servers over the local network or Internet.
-* Printing emulation, providing printer emulation for various types of popular printers, including Atari-branded, Epson, and other alternatives.
-* A network adapter that can talk TCP, HTTP, UDP, and other protocols to other TCP/IP hosts.
-
-## Apple
-
-* Floppy and Hard drive emulation
-* Printing emulation
-* An N device that allows Applesoft to use a network adapter that can talk TCP, HTTP, UDP, and other protocols to other TCP/IP hosts.
-
-## Other works in progress
-
-Atari Lynx, IEC devices (Commodore 64, Commander X16), RC2014, S100 and more are coming all the time
-
-### How to contact us outside of GitHub:
-
-There is active discussion and work on Discord: https://discord.gg/7MfFTvD
-
-There are two active threads on the AtariAge forums:  
-* Software development discussion in
-["#FujiNet - a WIP SIO Network Adapter for the Atari 8-bit"](https://atariage.com/forums/topic/298720-fujinet-a-wip-sio-network-adapter-for-the-atari-8-bit/)  
-* Hardware discussion in
-["#FujiNet Hardware Discussion"](https://atariage.com/forums/topic/306728-fujinet-hardware-discussion/)
-
+This is a fork of [FujiNetWIFI/fujinet-firmware](https://github.com/FujiNetWIFI/fujinet-firmware).
+The original project's README is kept in [README-FujiNet.md](README-FujiNet.md). For FujiNet
+itself, see [fujinet.online](https://fujinet.online/) and the
+[FujiNet wiki](https://github.com/FujiNetWIFI/fujinet-platformio/wiki).
