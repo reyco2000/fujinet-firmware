@@ -591,6 +591,7 @@ void systemBus::_drivewire_process_cmd()
     }
 
     fnLedManager.set(eLed::LED_BUS, true);
+    activityCount++;
 
     dwOpcode_t opcode = static_cast<dwOpcode_t>(val);
     if (opcode >= OP::FASTWRITE_0 && opcode <= OP::FASTWRITE_F) {
@@ -792,8 +793,11 @@ void systemBus::configureGPIO()
 
 #ifdef PIN_RS232_DCD
     // Configure CD pin.
-    fnSystem.set_pin_mode(PIN_RS232_DCD, gpio_mode_t::GPIO_MODE_OUTPUT_OD, SystemManager::pull_updown_t::PULL_UP);
-    fnSystem.digital_write(PIN_RS232_DCD, DIGI_HIGH);
+    if (PIN_RS232_DCD != GPIO_NUM_NC)
+    {
+        fnSystem.set_pin_mode(PIN_RS232_DCD, gpio_mode_t::GPIO_MODE_OUTPUT_OD, SystemManager::pull_updown_t::PULL_UP);
+        fnSystem.digital_write(PIN_RS232_DCD, DIGI_HIGH);
+    }
 #endif // PIN_RS232_DCD
 
 #ifdef PIN_EPROM_A14
@@ -869,9 +873,14 @@ void systemBus::setup()
 
     if (Config.get_boip_enabled())
     {
+        // Over TCP bytes are never lost, only late: a WiFi retransmit can
+        // delay the CoCo's reply ~1 s. The 500 ms default then desyncs the
+        // stream (late checksum parsed as an opcode, retry discarded, CoCo
+        // hangs in DWRead), so wait longer before giving up on a byte.
         _becker.begin(BoIPConfig()
                       .hostName(Config.get_boip_host())
                       .portNum(Config.get_boip_port())
+                      .readTimeout(5000)
                       );
         _port = &_becker;
     }

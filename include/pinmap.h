@@ -15,6 +15,7 @@
 #include "pinmap/iec-d32pro.h"
 #include "pinmap/coco_devkitc.h"
 #include "pinmap/coco_cart.h"
+#include "pinmap/coco_es3c28p.h"
 #include "pinmap/foenix_os9_d32pro.h"
 #include "pinmap/iec-nugget.h"
 #include "pinmap/fujiloaf-rev0.h"
