@@ -6,6 +6,8 @@ that runs on an **ES3C28P** "Cheap Yellow Display" board. The board works as a s
 (TCP 65504), and it serves disk images from its microSD card. A touch screen shows the server's
 status and lets you mount and eject disks without a PC.
 
+![FujiNet CoCo status screen on the ES3C28P: WiFi and IP, DriveWire listening on port 65504, and four drives with news.dsk mounted read-only](docs/images/fuji.jpeg)
+
 It was built to be the disk server for the TTGO VGA32 CoCo emulators:
 
 - [TTGO-VGA32-CoCo](https://github.com/reyco2000/TTGO-VGA32-COCO), CoCo 2 and CoCo 3 emulator
